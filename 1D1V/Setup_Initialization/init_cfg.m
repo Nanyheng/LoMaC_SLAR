@@ -39,6 +39,19 @@ cfg.time.DIRK3.c(1)   = beta;
 cfg.time.DIRK3.c(2)   = eta;
 cfg.time.DIRK3.c(3)   = 1;
 
+% Alexander SDIRK2: two stages, second order, L-stable, stiffly accurate.
+% gamma = 1 - 1/sqrt(2) selects the second-order root with stages in [0,1].
+% Stiffly accurate means the last row of A equals b, so the update uses the
+% same stage-2 state that is already solved for; c(2) = 1 places stage 2 at t_new.
+g               = 1 - 1/sqrt(2);
+cfg.time.DIRK2.A = zeros(2,2);
+cfg.time.DIRK2.c = zeros(2,1);
+cfg.time.DIRK2.A(1,1) = g;
+cfg.time.DIRK2.A(2,1) = 1 - g;
+cfg.time.DIRK2.A(2,2) = g;
+cfg.time.DIRK2.c(1)   = g;
+cfg.time.DIRK2.c(2)   = 1;
+
 % --- common defaults (applies to most tests) ---
 cfg.time.CFL    = 1;
 cfg.time.T      = 5;

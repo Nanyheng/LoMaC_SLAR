@@ -6,8 +6,8 @@
 %   E = -d phi/dx,   -d^2 phi/dx^2 = rho - 1   (rho = int f dv)
 %
 % Method:
-%   - Transport step: semi-Lagrangian with ACA remapping (SLAR);
-%     DIRK3 for the first (BDF_order - 1) startup steps, then BDFk
+%   - Transport step: third-order RKEI with ACA remapping (SLAR)
+%   - Macroscopic update: one DIRK2 startup step, then variable-step BDF2
 %   - Low-rank representation: f(x,v) stored in SVD format via ACA-SVD
 %   - Conservation fix: LoMaC-BDF enforces local macroscopic conservation
 %     (mass, momentum, energy) after each transport step
@@ -49,10 +49,11 @@ cfg.prob_num  = 3;       % Define the problem type
                          % cfg.prob_num = 2 -- strong Landau damping
                          % cfg.prob_num = 3 -- two stream instability
                          % cfg.prob_num = 4 -- bump-on-tail instability
-cfg.time.scheme_num = 3; % Determine the temporal scheme
+cfg.time.scheme_num = 2; % Determine the macroscopic temporal scheme
                          % cfg.time.scheme_num = 1 -- BDF1 (Backward Euler)
                          % cfg.time.scheme_num = 2 -- BDF2
                          % cfg.time.scheme_num = 3 -- BDF3
+if test_.type_num == 2, cfg.prob_num = 2; end % SLD reference solutions
 cfg = init_cfg(cfg,test_);
 
 if test_.type_num == 1
@@ -60,6 +61,10 @@ if test_.type_num == 1
     cfg.time.CFL = 5;  % CFL number
     grid.n_ghost = ceil(cfg.time.CFL) + 20; % Number of ghost cells
     grid.N_mesh  = [256 256];  % Grid size in x and v directions [Nx Nv] 
+    if cfg.prob_num == 4
+        cfg.time.T = 400;
+        grid.N_mesh = [768 256]; % Three-period BOT, same cell size as before
+    end
     grid         = set_spatial_grid_info(cfg, grid); % Set basic spatial grid information
     
     % Initial-value condition and allocation
@@ -80,12 +85,18 @@ if test_.type_num == 1
     hist = state_hist_init(m, state0);
 
     n = state_hist_idx(hist,0); % index of the current state (hist.buf(n) is the current state)
-    while n <= 2
+    for startup_step = 1:(cfg.time.BDF_order-1)
         [dt, t_new] = set_dt(cfg,grid,hist.buf(n));
-        % SLAR update
-        state_new = SLAR_DIRK3_2d(cfg,grid,hist.buf(n),t_new);
+        if hist.buf(n).t >= cfg.time.T, break; end
+        % Macroscopic startup, retaining the RKEI3 kinetic predictor
+        if cfg.time.BDF_order == 2
+            state_new = SLAR_DIRK2_2d(cfg,grid,hist.buf(n),t_new);
+        else
+            state_new = SLAR_DIRK3_2d(cfg,grid,hist.buf(n),t_new);
+        end
         hist = state_hist_push(hist,state_new);
         n    = state_hist_idx(hist,0);
+        diag = record_diag(diag,grid,hist.buf(n));
 
         if test_.verbose
             disp(['t = ' num2str(hist.buf(n).t) ', r_SVD = '  num2str(hist.buf(n).f.r_SVD) ', r_CUR = ' num2str(hist.buf(n).f.r_ACA)]);
@@ -146,10 +157,14 @@ elseif test_.type_num == 2
             r_ACA_his = [hist.buf(1).f.r_ACA];
         
             n = state_hist_idx(hist,0); % index of the current state (hist.buf(n) is the current state)
-            while n <= 2
+            for startup_step = 1:(cfg.time.BDF_order-1)
                 [dt, t_new] = set_dt(cfg,grid,hist.buf(n));
-                % SLAR update
-                state_new = SLAR_DIRK3_2d(cfg,grid,hist.buf(n),t_new);
+                if hist.buf(n).t >= cfg.time.T, break; end
+                if cfg.time.BDF_order == 2
+                    state_new = SLAR_DIRK2_2d(cfg,grid,hist.buf(n),t_new);
+                else
+                    state_new = SLAR_DIRK3_2d(cfg,grid,hist.buf(n),t_new);
+                end
                 hist = state_hist_push(hist,state_new);
                 n    = state_hist_idx(hist,0);
         
@@ -211,6 +226,10 @@ elseif test_.type_num == 3
     cfg.time.CFL = 5;  % CFL number
     grid.n_ghost = ceil(cfg.time.CFL) + 20; % Number of ghost cells
     grid.N_mesh  = [256 256];  % Grid size in x and v directions [Nx Nv] 
+    if cfg.prob_num == 4
+        cfg.time.T = 400;
+        grid.N_mesh = [768 256]; % Three-period BOT, same cell size as before
+    end
     grid = set_spatial_grid_info(cfg, grid); % Set basic spatial grid information
     
     % Initial-value condition and allocation
@@ -236,18 +255,30 @@ elseif test_.type_num == 3
     n = state_hist_idx(hist,0); % index of the current state (hist.buf(n) is the current state)
     while hist.buf(n).t < cfg.time.T
         [dt, t_new] = set_dt(cfg,grid,hist.buf(n));
-        % SLAR update 
-        state_new = SLAR_2d(cfg,grid,hist.buf(n),t_new);
+        % Same startup and BDF update as the other test modes.
+        is_startup = hist.size < cfg.time.BDF_order;
+        if is_startup
+            if cfg.time.BDF_order == 2
+                state_new = SLAR_DIRK2_2d(cfg,grid,hist.buf(n),t_new);
+            else
+                state_new = SLAR_DIRK3_2d(cfg,grid,hist.buf(n),t_new);
+            end
+        else
+            state_new = SLAR_2d(cfg,grid,hist.buf(n),t_new);
+        end
         hist = state_hist_push(hist,state_new);
 
         % noLoMaC 
         state_new_noLoMaC = SLAR_2d(cfg,grid,hist_noLoMaC.buf(n),t_new);
         hist_noLoMaC = state_hist_push(hist_noLoMaC,state_new_noLoMaC);
-        diag_noLoMaC = record_diag(diag_noLoMaC, grid, hist_noLoMaC.buf(n));
+        diag_noLoMaC = record_diag(diag_noLoMaC, grid, state_new_noLoMaC);
 
         n    = state_hist_idx(hist,0);
 
-        hist = lomac_BDF(cfg,grid,hist);
+        if ~is_startup
+            hist = lomac_BDF(cfg,grid,hist);
+        end
+        state_new = hist.buf(n);
 
         % Update diag 
         diag   = record_diag(diag, grid, hist.buf(n));

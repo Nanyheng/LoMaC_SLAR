@@ -4,6 +4,10 @@ This repository contains the MATLAB implementation accompanying the paper:
 
 > Coming soon
 
+## Implementation update
+
+The macroscopic solver uses variable-step BDF2 with a single DIRK2 startup step, while retaining the third-order RKEI–SLAR predictor. Adaptive velocity-weight factors are oriented so that their largest-magnitude components are positive, and a positive floor is then applied. The benchmark settings have been updated to match the revised manuscript.
+
 ---
 
 ## 📂 Repository Structure

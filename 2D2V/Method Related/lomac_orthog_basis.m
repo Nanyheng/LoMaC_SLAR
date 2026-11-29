@@ -9,7 +9,13 @@ function proj_info = lomac_orthog_basis(cfg,grid,f_ht)
     proj_info.q_2_norm_square = zeros(1,grid.d_v);
     proj_info.Q1_norm_square  = zeros(1,grid.d_v);
     for d = 1: grid.d_v
-        proj_info.weight{d} = abs(f_ht.U{cfg.ht.tree_4d.dim2ind(grid.v_modes(d))}(:,1));
+        % Orient the leading velocity vector, then impose a positive floor.
+        u = f_ht.U{cfg.ht.tree_4d.dim2ind(grid.v_modes(d))}(:,1);
+        [peak,pivot] = max(abs(u));
+        assert(all(isfinite(u)) && peak > 0, ...
+            'LoMaC:Weight','Invalid leading velocity vector.');
+        u = sign(u(pivot))*u;
+        proj_info.weight{d} = max(u,1e-12*peak);
         
         proj_info.q_0{d}  = ones(grid.N_mesh(grid.v_modes(d)),1);
         proj_info.q_0_norm_square(d) = sum(proj_info.weight{d});

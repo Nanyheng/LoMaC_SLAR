@@ -7,8 +7,8 @@
 %   Phase space: f(x, vx, y, vy)
 %
 % Method:
-%   - Transport step: semi-Lagrangian with ACA remapping (SLAR);
-%     DIRK3 for the first (BDF_order - 1) startup steps, then BDFk
+%   - Transport step: third-order RKEI-SLAR with HTACA remapping
+%   - Macroscopic update: one DIRK2 startup step, then variable-step BDF2
 %   - Low-rank representation: f stored in hierarchical Tucker (HT) format
 %     via HTACA; dimension tree groups (x, vx) and (y, vy) as two subtrees
 %   - Conservation fix: LoMaC-BDF enforces local macroscopic conservation
@@ -18,7 +18,7 @@
 %   1 -- Single time evolution (only mode currently supported)
 %
 % Physical benchmarks (cfg.prob_num):
-%   1 -- Two-stream instability
+%   1 -- Four-stream instability
 %   2 -- Bump-on-tail instability
 % =========================================================================
 
@@ -37,10 +37,10 @@ test_.verbose   = true;               % print runtime information
 validate_test(test_);
 
 cfg.prob_num  = 1;       % Define the problem type 
-                         % cfg.prob_num = 1 -- two stream instability
+                         % cfg.prob_num = 1 -- four-stream instability
                          % cfg.prob_num = 2 -- bump on tail
 
-cfg.time.scheme_num = 3; % Determine the temporal scheme
+cfg.time.scheme_num = 2; % Determine the temporal scheme
                          % cfg.time.scheme_num = 1 -- BDF1 (Backward Euler)
                          % cfg.time.scheme_num = 2 -- BDF2
                          % cfg.time.scheme_num = 3 -- BDF3
@@ -49,7 +49,7 @@ cfg = init_cfg(cfg,test_);
 if test_.type_num == 1 % single time evolution
 
     % === Simulation settings ===
-    cfg.time.T       = 5;                       % Final time
+    % cfg.time.T is 40 for four-stream and 30 for bump-on-tail (init_cfg).
     cfg.time.CFL     = 5.;                       % CFL number
     grid.n_ghost     = ceil(cfg.time.CFL) + 10;  % Number of ghost cells for interpolation
     grid.N_mesh      = 128*ones(1,4);            % Grid size in all 4 dimensions [Nx Nvx Ny Nvy] 
@@ -138,7 +138,11 @@ if test_.type_num == 1 % single time evolution
         % Run the SLAR method for one time step
         % SLAR update
         if k_startup <= cfg.time.BDF_order - 1
-            hist = SLAR_LoMaC_DIRK3_4d(cfg,grid,hist,t_new);
+            if cfg.time.BDF_order == 2
+                hist = SLAR_LoMaC_DIRK2_4d(cfg,grid,hist,t_new);
+            else
+                hist = SLAR_LoMaC_DIRK3_4d(cfg,grid,hist,t_new);
+            end
             k_startup = k_startup + 1;
         else
             hist = SLAR_LoMaC_BDF_4d(cfg,grid,hist,t_new);

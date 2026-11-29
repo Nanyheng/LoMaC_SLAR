@@ -14,7 +14,7 @@ function createFigsForSLCross(test_,cfg,grid_,run_dir,state,state_noLoMaC,diag,d
     set(gca, 'Position', [0.1 0.2 0.38 0.6]);
 
     subplot(1,2,2);
-    plot(grid_.v,abs(state.f.V(:,1)),'Linewidth',2);
+    plot(grid_.v,lomac_weight_1d(state.f.V(:,1)),'Linewidth',2);
     xlabel('$v$','Interpreter','latex','Fontsize',16);
     ylabel('Weight function','Interpreter','latex','Fontsize',16);
     title(['t = ' num2str(state.t)],'Interpreter','latex','Fontsize',16)

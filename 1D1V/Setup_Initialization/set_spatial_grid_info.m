@@ -26,6 +26,9 @@ grid.dom_max = zeros(1,2);
 
 grid.dom_min(1) = 0;
 grid.dom_max(1) = 2*pi / grid.k;   % One spatial period
+if cfg.prob_num == 4
+    grid.dom_max(1) = 3*grid.dom_max(1); % Three-period bump-on-tail test
+end
 
 grid.dom_min(2) = -grid.vmax;
 grid.dom_max(2) =  grid.vmax;

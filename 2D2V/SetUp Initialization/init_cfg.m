@@ -3,7 +3,7 @@ function cfg = init_cfg(cfg, test_)
 
 % Specify the name of the current benchmark problem      
 if  cfg.prob_num == 1
-    cfg.prob_name = "TSI";
+    cfg.prob_name = "FourStream";
 elseif cfg.prob_num == 2
     cfg.prob_name = "BOT";
 end
@@ -20,7 +20,12 @@ elseif cfg.time.scheme_num == 3
     cfg.time.BDF_order   = 3; 
 end
 
-% SA DIRK3
+% Alexander's two-stage, L-stable, stiffly accurate DIRK2 startup.
+gamma = 1 - 1/sqrt(2);
+cfg.time.DIRK2.A = [gamma, 0; 1-gamma, gamma];
+cfg.time.DIRK2.c = [gamma; 1];
+
+% Legacy SA DIRK3 (used only when BDF3 is selected)
 cfg.time.DIRK3.A = zeros(3,3);
 cfg.time.DIRK3.c = zeros(3,1);
 beta            = Newton_(1./3);
@@ -40,11 +45,9 @@ cfg.time.CFL    = 5;
 cfg.time.T      = 5;
 
 if cfg.prob_num == 1
-    cfg.trunc.base_rel_ep = 1e-5;
-elseif cfg.prob_num == 4
-    cfg.trunc.base_rel_ep = 1e-4;
-else
     cfg.trunc.base_rel_ep = 5e-4;
+elseif cfg.prob_num == 2
+    cfg.trunc.base_rel_ep = 1e-4;
 end
 cfg.trunc.tol_ratio    = 0.1;
 cfg.trunc.min_rank     = 1;
@@ -73,7 +76,11 @@ cfg.ht.vy_tree_id  = 1;
 switch test_.type_num
     case {1}
         cfg.time.CFL = 5;
-        cfg.time.T   = 40;
+        if cfg.prob_num == 1
+            cfg.time.T = 40;
+        else
+            cfg.time.T = 30;
+        end
     otherwise
         error('cfg_default:UnsupportedTestType', ...
               'Unsupported test_.type_num = %d', test_.type_num);

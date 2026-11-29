@@ -7,12 +7,12 @@ function state = initial_condition_4d(cfg,grid)
     base_rel_eps = 1e-11;
     tol_ratio    = 0.1;
     
-    if cfg.prob_num == 1 % Two stream instability
+    if cfg.prob_num == 1 % Four-stream instability
         % Same logic
         a   = 1e-3;
         v0  = 2.4;
         data = @(i,j,p,q) initial_dis_tsi(i,j,p,q,grid.x,grid.v,grid.x_modes,grid.v_modes,a,v0);
-    elseif cfg.prob_num == 2 % Bomp-on-tail instability
+    elseif cfg.prob_num == 2 % Bump-on-tail instability
         a = 0.04;
         data = @(i,j,p,q) initial_dis_bot(i,j,p,q,grid.x,grid.v,grid.x_modes,grid.v_modes,a);
     end
@@ -55,7 +55,7 @@ function state = initial_condition_4d(cfg,grid)
 end
 
 function f_0 = initial_dis_tsi(i,j,p,q,x,v,x_modes,v_modes,a,v0)
-%INITIAL_DIS_TSI Function handle for two-stream instability initial condition
+%INITIAL_DIS_TSI Function handle for four-stream instability initial condition
 %
 %   f_0 = initial_dis_tsi(i,j,p,q,x,v,x_modes,v_modes,a,v0)
 %
@@ -72,7 +72,7 @@ function f_0 = initial_dis_tsi(i,j,p,q,x,v,x_modes,v_modes,a,v0)
 end
 
 function f_0 = initial_dis_bot(i,j,p,q,x,v,x_modes,v_modes,a)
-%INITIAL_DIS_TSI Function handle for two-stream instability initial condition
+%INITIAL_DIS_BOT Function handle for bump-on-tail instability initial condition
 %
 %   f_0 = initial_dis_tsi(i,j,p,q,x,v,x_modes,v_modes,a,v0)
 %

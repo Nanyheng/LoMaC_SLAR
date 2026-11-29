@@ -137,12 +137,10 @@ end
 
 function proj_info = lomac_orthog_basis(grid,U,S,V)
 
-    % proj_info.weight = grid.h_mesh(1)*ones(1,grid.N_mesh(1))*U*(S.*V')/grid.dom_len(1);
-    proj_info.weight = abs(V(:,1));
+    proj_info.weight = lomac_weight_1d(V(:,1));
     
-    % proj_info.weight = abs(proj_info.weight(:));
 
-    proj_info.q_0 = ones(grid.N_mesh(1),1);
+    proj_info.q_0 = ones(grid.N_mesh(2),1);
 
     proj_info.c_v = sum(grid.v.*proj_info.weight)/sum(proj_info.weight);
     proj_info.q_1 = grid.v - proj_info.c_v;

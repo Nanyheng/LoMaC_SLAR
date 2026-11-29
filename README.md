@@ -2,7 +2,9 @@
 
 This repository contains the MATLAB implementation accompanying the paper:
 
-> Coming soon
+> Nanyi Zheng, William A. Sands, and Jing-Mei Qiu.  
+> *A Mass, Momentum, and Energy Conserving Semi-Lagrangian Adaptive-Rank (SLAR) Method for the Vlasov-Poisson System.*  
+> [arXiv:2606.29027](https://arxiv.org/abs/2606.29027), 2026.
 
 ## Implementation update
 
@@ -35,7 +37,9 @@ This code is open for academic and non-commercial use.
 
 If you use this code in your work, please cite:
 
-> Coming soon
+> Nanyi Zheng, William A. Sands, and Jing-Mei Qiu.  
+> *A Mass, Momentum, and Energy Conserving Semi-Lagrangian Adaptive-Rank (SLAR) Method for the Vlasov-Poisson System.*  
+> [arXiv:2606.29027](https://arxiv.org/abs/2606.29027), 2026.
 
 For code reuse or adaptation, please also cite the software repository:
 
